@@ -1,5 +1,6 @@
 """Visual calendar feed (Later-style). Returns scheduled targets in a window."""
 from datetime import datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 

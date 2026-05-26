@@ -1,7 +1,6 @@
 """Inbound webhooks: platform callbacks (mentions/comments) + Stripe."""
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy.orm import Session
-from fastapi import Depends
 
 from ...db import get_db
 from ...platforms import REGISTRY

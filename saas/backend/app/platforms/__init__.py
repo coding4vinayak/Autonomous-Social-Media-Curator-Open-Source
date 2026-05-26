@@ -1,20 +1,20 @@
 """Platform registry. Importing this module populates REGISTRY."""
 from .base import BaseAdapter
-from .twitter import TwitterAdapter
-from .linkedin import LinkedInAdapter
-from .facebook import FacebookAdapter
-from .instagram import InstagramAdapter
-from .threads import ThreadsAdapter
-from .tiktok import TikTokAdapter
-from .youtube import YouTubeAdapter
-from .pinterest import PinterestAdapter
-from .reddit import RedditAdapter
-from .mastodon import MastodonAdapter
 from .bluesky import BlueskyAdapter
 from .discord import DiscordAdapter
+from .facebook import FacebookAdapter
+from .instagram import InstagramAdapter
+from .linkedin import LinkedInAdapter
+from .mastodon import MastodonAdapter
+from .pinterest import PinterestAdapter
+from .reddit import RedditAdapter
 from .slack import SlackAdapter
 from .telegram import TelegramAdapter
+from .threads import ThreadsAdapter
+from .tiktok import TikTokAdapter
+from .twitter import TwitterAdapter
 from .webhook import WebhookAdapter
+from .youtube import YouTubeAdapter
 
 REGISTRY: dict[str, BaseAdapter] = {}
 

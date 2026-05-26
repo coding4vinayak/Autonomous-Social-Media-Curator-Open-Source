@@ -1,5 +1,8 @@
-"""Discord webhook / bot adapter."""
-from .base import BaseAdapter, PostResult
+"""Discord webhook adapter — fully functional, no OAuth required."""
+from __future__ import annotations
+
+from ._http import request
+from .base import AdapterError, BaseAdapter, PostResult
 
 
 class DiscordAdapter(BaseAdapter):
@@ -8,5 +11,8 @@ class DiscordAdapter(BaseAdapter):
     max_chars = 2000
 
     def publish(self, *, credentials, body, media) -> PostResult:
-        # POST to webhook_url stored in credentials
-        return PostResult(remote_id="stub", remote_url=credentials.get("webhook_url", ""), raw={})
+        url = credentials.get("webhook_url")
+        if not url:
+            raise AdapterError("missing webhook_url")
+        request("POST", url, json={"content": body[: self.max_chars]})
+        return PostResult(remote_id="webhook", remote_url=url)

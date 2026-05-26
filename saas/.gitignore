@@ -4,3 +4,9 @@ __pycache__/
 node_modules/
 .next/
 .DS_Store
+
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.sqlite
+*.sqlite3

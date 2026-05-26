@@ -1,22 +1,24 @@
-"""Compose & schedule. Creates a Post with one PostTarget per chosen account."""
+"""Compose & schedule posts."""
 from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from ...db import get_db
-from ...deps import current_org_id, current_user
+from ...deps import current_user, require_role
 from ...models.account import SocialAccount
 from ...models.post import Post, PostTarget
 from ...models.user import User
 from ...services.approvals import maybe_request_approval
+from ...services.audit import record
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
 
 class TargetIn(BaseModel):
     account_id: int
-    body: str | None = None  # falls back to Post.body
+    body: str | None = None
     media_ids: list[int] = []
     scheduled_at: datetime | None = None
 
@@ -41,30 +43,25 @@ class PostOut(BaseModel):
 @router.post("/", response_model=PostOut)
 def create_post(
     payload: PostIn,
-    org_id: int = Depends(current_org_id),
-    user: User = Depends(current_user),
+    user: User = Depends(require_role("editor")),
     db: Session = Depends(get_db),
 ):
+    if not payload.targets:
+        raise HTTPException(400, "At least one target required")
     post = Post(
-        org_id=org_id,
-        author_id=user.id,
-        body=payload.body,
-        category=payload.category,
-        tags=payload.tags,
-        status="scheduled",
+        org_id=user.org_id, author_id=user.id, body=payload.body,
+        category=payload.category, tags=payload.tags, status="scheduled",
     )
     db.add(post)
     db.flush()
 
     for t in payload.targets:
-        acct = db.query(SocialAccount).filter_by(id=t.account_id, org_id=org_id).first()
+        acct = db.query(SocialAccount).filter_by(id=t.account_id, org_id=user.org_id).first()
         if not acct:
             raise HTTPException(400, f"Account {t.account_id} not in org")
         db.add(PostTarget(
-            post_id=post.id,
-            account_id=acct.id,
-            body=t.body or payload.body,
-            media_ids=t.media_ids,
+            post_id=post.id, account_id=acct.id,
+            body=t.body or payload.body, media_ids=t.media_ids,
             scheduled_at=t.scheduled_at,
             status="scheduled" if t.scheduled_at else "draft",
         ))
@@ -72,6 +69,8 @@ def create_post(
     if payload.require_approval:
         maybe_request_approval(db, post, user)
 
+    record(db, org_id=user.org_id, user_id=user.id, action="post.create",
+           entity="post", entity_id=post.id)
     db.commit()
     db.refresh(post)
     return post
@@ -80,21 +79,27 @@ def create_post(
 @router.get("/", response_model=list[PostOut])
 def list_posts(
     status: str | None = None,
-    org_id: int = Depends(current_org_id),
+    user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    q = db.query(Post).filter_by(org_id=org_id)
+    q = db.query(Post).filter_by(org_id=user.org_id)
     if status:
         q = q.filter_by(status=status)
     return q.order_by(Post.id.desc()).limit(200).all()
 
 
 @router.delete("/{post_id}")
-def delete_post(post_id: int, org_id: int = Depends(current_org_id), db: Session = Depends(get_db)):
-    post = db.query(Post).filter_by(id=post_id, org_id=org_id).first()
+def delete_post(
+    post_id: int,
+    user: User = Depends(require_role("editor")),
+    db: Session = Depends(get_db),
+):
+    post = db.query(Post).filter_by(id=post_id, org_id=user.org_id).first()
     if not post:
         raise HTTPException(404, "Not found")
     db.query(PostTarget).filter_by(post_id=post.id).delete()
     db.delete(post)
+    record(db, org_id=user.org_id, user_id=user.id, action="post.delete",
+           entity="post", entity_id=post_id)
     db.commit()
     return {"ok": True}

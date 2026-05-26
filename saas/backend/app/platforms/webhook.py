@@ -1,11 +1,8 @@
-"""Generic outbound-webhook adapter.
+"""Generic outbound-webhook adapter — escape hatch to Zapier/Make/n8n/etc."""
+from __future__ import annotations
 
-Lets users wire any tool (Zapier, Make, n8n, custom HTTP endpoint, Mastodon
-forks, niche networks) without writing new code. credentials = {"url": "..."}.
-"""
-import httpx
-
-from .base import BaseAdapter, PostResult
+from ._http import request
+from .base import AdapterError, BaseAdapter, PostResult
 
 
 class WebhookAdapter(BaseAdapter):
@@ -16,11 +13,8 @@ class WebhookAdapter(BaseAdapter):
     def publish(self, *, credentials, body, media) -> PostResult:
         url = credentials.get("url")
         if not url:
-            raise ValueError("Webhook account missing 'url' credential")
-        # The worker imports this; in real deployment use httpx async or sync.
-        try:
-            r = httpx.post(url, json={"body": body, "media": media}, timeout=30)
-            r.raise_for_status()
-            return PostResult(remote_id=str(r.status_code), remote_url=url, raw=r.json() if r.content else {})
-        except Exception as e:  # noqa: BLE001
-            return PostResult(remote_id="error", remote_url=url, raw={"error": str(e)})
+            raise AdapterError("missing url")
+        secret = credentials.get("secret", "")
+        headers = {"X-Webhook-Secret": secret} if secret else {}
+        data = request("POST", url, headers=headers, json={"body": body, "media": media})
+        return PostResult(remote_id="ok", remote_url=url, raw=data)

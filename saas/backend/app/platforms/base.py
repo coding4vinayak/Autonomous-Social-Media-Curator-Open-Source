@@ -1,20 +1,24 @@
-"""Pluggable platform adapter interface.
-
-Every platform integration implements this contract. The scheduler/worker only
-calls these methods, so adding a new network is "implement BaseAdapter, register".
-"""
+"""Pluggable platform adapter interface."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
+
+
+class AdapterError(Exception):
+    """Raised by adapters for non-retryable failures."""
+
+
+class TransientAdapterError(AdapterError):
+    """Raised for failures the worker should retry (5xx, rate-limit)."""
 
 
 @dataclass
 class PostResult:
     remote_id: str
     remote_url: str
-    raw: dict[str, Any]
+    raw: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -28,30 +32,25 @@ class MetricSnapshot:
 
 
 class BaseAdapter(ABC):
-    """One per platform. Stateless; receives credentials each call."""
-
-    key: str = ""               # url-safe identifier ("twitter")
-    display_name: str = ""      # human label ("X (Twitter)")
+    key: str = ""
+    display_name: str = ""
     supports_threads: bool = False
     supports_video: bool = True
     supports_image: bool = True
+    needs_app_review: bool = False  # platforms that gate publishing behind verification
     max_chars: int = 5000
 
-    # ---- OAuth / connect ------------------------------------------------- #
+    # ---- OAuth ----------------------------------------------------------- #
     def oauth_start_url(self, redirect_uri: str, state: str) -> str:
-        """Return the URL the user is redirected to to authorise the app."""
-        raise NotImplementedError
+        raise NotImplementedError(f"{self.key} does not support OAuth start")
 
     def oauth_callback(self, code: str, redirect_uri: str) -> dict[str, Any]:
-        """Exchange `code` for credentials we can store on SocialAccount."""
-        raise NotImplementedError
+        raise NotImplementedError(f"{self.key} does not support OAuth callback")
 
-    # ---- Publishing ------------------------------------------------------ #
+    # ---- Publishing / engagement ---------------------------------------- #
     @abstractmethod
-    def publish(self, *, credentials: dict, body: str, media: list[dict]) -> PostResult:
-        ...
+    def publish(self, *, credentials: dict, body: str, media: list[dict]) -> PostResult: ...
 
-    # ---- Engagement ------------------------------------------------------ #
     def fetch_metrics(self, *, credentials: dict, remote_id: str) -> MetricSnapshot:
         return MetricSnapshot()
 
@@ -62,5 +61,4 @@ class BaseAdapter(ABC):
         raise NotImplementedError
 
     def handle_webhook(self, *, db, payload: dict, signature: str | None) -> None:
-        """Default: no-op. Override per platform."""
         return None

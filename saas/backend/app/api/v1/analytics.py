@@ -1,5 +1,6 @@
 """Sprout-style analytics: per-account, per-post, summary."""
 from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import func
 from sqlalchemy.orm import Session

@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import String, DateTime, ForeignKey, JSON, func
+
+from sqlalchemy import JSON, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base

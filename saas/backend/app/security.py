@@ -1,25 +1,36 @@
-"""Password hashing + JWT helpers."""
-from datetime import datetime, timedelta, timezone
+"""Password hashing + JWT helpers.
+
+Uses bcrypt directly (modern bcrypt 4.x deprecates the passlib backend).
+"""
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import bcrypt
 from jose import jwt
-from passlib.context import CryptContext
 
 from .config import settings
 
-_pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+def _bytes(p: str) -> bytes:
+    # bcrypt limit is 72 bytes — clamp safely.
+    return p.encode("utf-8")[:72]
 
 
 def hash_password(p: str) -> str:
-    return _pwd.hash(p)
+    return bcrypt.hashpw(_bytes(p), bcrypt.gensalt()).decode()
 
 
 def verify_password(p: str, hashed: str) -> bool:
-    return _pwd.verify(p, hashed)
+    try:
+        return bcrypt.checkpw(_bytes(p), hashed.encode())
+    except ValueError:
+        return False
 
 
 def create_token(sub: str, extra: dict[str, Any] | None = None) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "sub": sub,
         "iat": now,

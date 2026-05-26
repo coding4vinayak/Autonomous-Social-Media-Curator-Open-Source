@@ -1,5 +1,6 @@
 from datetime import datetime
-from sqlalchemy import String, DateTime, ForeignKey, JSON, Text, func
+
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -37,6 +38,7 @@ class PostTarget(Base):
     remote_url: Mapped[str] = mapped_column(String(512), default="")
     status: Mapped[str] = mapped_column(String(32), default="scheduled", index=True)
     error: Mapped[str] = mapped_column(Text, default="")
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class MediaAsset(Base):
