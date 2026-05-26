@@ -30,9 +30,11 @@ from .api.v1 import (
     orgs,
     posts,
     queue,
+    reports,
     rss,
     team,
     webhooks,
+    webhooks_admin,
 )
 from .config import settings
 from .db import SessionLocal
@@ -100,7 +102,7 @@ def ready() -> dict:
 for r in (
     auth, accounts, posts, calendar, queue, inbox, analytics,
     ai, billing, webhooks, approvals, oauth, team, api_keys,
-    rss, imports, orgs,
+    rss, imports, orgs, reports, webhooks_admin,
 ):
     app.include_router(r.router, prefix="/v1")
 

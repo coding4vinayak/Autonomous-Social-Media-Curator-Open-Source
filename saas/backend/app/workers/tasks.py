@@ -12,6 +12,7 @@ from ..platforms import REGISTRY
 from ..platforms.base import TransientAdapterError
 from ..services import recycle as recycle_svc
 from ..services import rss as rss_svc
+from ..services import webhooks as webhook_svc
 from .celery_app import celery_app
 
 log = logging.getLogger("worker")
@@ -49,6 +50,18 @@ def dispatch_due_posts() -> int:
                 t.status = "published"
                 t.error = ""
                 sent += 1
+                # Fire outbound webhook
+                try:
+                    webhook_svc.fire(
+                        org_id=acct.org_id, event="post.published",
+                        data={
+                            "target_id": t.id, "post_id": t.post_id,
+                            "account_id": t.account_id, "platform": acct.platform,
+                            "remote_id": t.remote_id, "remote_url": t.remote_url,
+                        },
+                    )
+                except Exception as e:  # noqa: BLE001
+                    log.warning("webhook fire failed: %s", e)
             except TransientAdapterError as e:
                 t.status = "scheduled" if t.attempts < MAX_ATTEMPTS else "failed"
                 t.scheduled_at = datetime.utcnow() + timedelta(minutes=2 ** t.attempts)
@@ -58,6 +71,14 @@ def dispatch_due_posts() -> int:
                 t.status = "failed"
                 t.error = str(e)[:1000]
                 log.exception("publish failed t=%s", t.id)
+                if 'acct' in locals() and acct is not None:
+                    try:
+                        webhook_svc.fire(
+                            org_id=acct.org_id, event="post.failed",
+                            data={"target_id": t.id, "error": t.error},
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
             db.commit()
     return sent
 
@@ -123,6 +144,19 @@ def pull_inbox() -> int:
                     remote_id=rid,
                 ))
                 saved += 1
+                try:
+                    webhook_svc.fire(
+                        org_id=acct.org_id, event="engagement.received",
+                        data={
+                            "account_id": acct.id, "platform": acct.platform,
+                            "kind": ev.get("kind", "mention"),
+                            "author_handle": ev.get("author_handle", ""),
+                            "body": (ev.get("body") or "")[:280],
+                            "remote_id": rid,
+                        },
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
         db.commit()
     return saved
 
@@ -155,3 +189,8 @@ def recycle_evergreen() -> int:
 @celery_app.task(name="app.workers.tasks.poll_rss_feeds")
 def poll_rss_feeds() -> int:
     return rss_svc.run_once()
+
+
+@celery_app.task(name="app.workers.tasks.deliver_webhook", bind=True)
+def deliver_webhook(self, delivery_id: int) -> bool:  # noqa: ANN001
+    return webhook_svc.deliver_one(delivery_id)

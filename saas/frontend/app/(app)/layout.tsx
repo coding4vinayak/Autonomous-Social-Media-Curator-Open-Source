@@ -14,10 +14,12 @@ const NAV: [string, string][] = [
   ["/inbox", "Inbox"],
   ["/approvals", "Approvals"],
   ["/analytics", "Analytics"],
+  ["/reports", "Reports"],
   ["/accounts", "Accounts"],
   ["/rss", "RSS"],
   ["/bio", "Link in bio"],
   ["/team", "Team"],
+  ["/webhooks", "Webhooks"],
   ["/settings", "Settings"],
   ["/billing", "Billing"],
 ];
