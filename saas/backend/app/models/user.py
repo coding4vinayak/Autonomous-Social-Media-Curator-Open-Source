@@ -17,4 +17,6 @@ class User(Base):
     # owner | admin | editor | approver | viewer
     role: Mapped[str] = mapped_column(String(32), default="owner")
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    totp_secret: Mapped[str] = mapped_column(String(64), default="")
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())

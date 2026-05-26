@@ -11,6 +11,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
           </Link>
           <nav className="flex items-center gap-4 text-sm">
             <Link href="/pricing">Pricing</Link>
+            <Link href="/status">Status</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/login" className="rounded border px-3 py-1.5">

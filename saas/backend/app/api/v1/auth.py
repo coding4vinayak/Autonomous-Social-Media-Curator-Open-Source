@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
@@ -109,6 +110,12 @@ def login(payload: LoginIn, db: Session = Depends(get_db)) -> TokenOut:
     user = db.query(User).filter_by(email=payload.email).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Invalid credentials")
+    if user.totp_enabled:
+        # Don't issue a token yet — client must call /auth/2fa/login with code.
+        return JSONResponse(
+            status_code=200,
+            content={"requires_2fa": True, "message": "Submit code via /auth/2fa/login"},
+        )
     return TokenOut(access_token=create_token(str(user.id), {"org_id": user.org_id}))
 
 

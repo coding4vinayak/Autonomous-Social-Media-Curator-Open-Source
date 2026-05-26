@@ -194,3 +194,19 @@ def poll_rss_feeds() -> int:
 @celery_app.task(name="app.workers.tasks.deliver_webhook", bind=True)
 def deliver_webhook(self, delivery_id: int) -> bool:  # noqa: ANN001
     return webhook_svc.deliver_one(delivery_id)
+
+
+
+@celery_app.task(name="app.workers.tasks.worker_heartbeat")
+def worker_heartbeat() -> bool:
+    """Write a heartbeat key so /status can verify the worker is alive."""
+    import redis as _redis
+
+    from ..config import settings
+
+    try:
+        r = _redis.from_url(settings.REDIS_URL)
+        r.setex("worker:heartbeat", 120, "alive")
+        return True
+    except Exception:  # noqa: BLE001
+        return False

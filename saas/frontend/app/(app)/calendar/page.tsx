@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import useSWR from "swr";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -20,7 +20,7 @@ export default function Calendar() {
     return d;
   }, []);
 
-  const { data } = useSWR(
+  const { data, mutate } = useSWR(
     `/calendar/?start=${start.toISOString()}&end=${end.toISOString()}`,
     api,
   );
@@ -35,11 +35,38 @@ export default function Calendar() {
         : t.status === "failed"
         ? ["bg-red-100", "text-red-900"]
         : ["bg-slate-100", "text-slate-900"],
+    // Only allow dragging scheduled/draft items
+    editable: t.status === "scheduled" || t.status === "draft",
   }));
+
+  const handleEventDrop = useCallback(
+    async (info: any) => {
+      const targetId = info.event.id;
+      const newTime = info.event.start?.toISOString();
+      if (!newTime) {
+        info.revert();
+        return;
+      }
+      try {
+        await api(`/calendar/${targetId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ scheduled_at: newTime }),
+        });
+        mutate(); // refresh data
+      } catch (e) {
+        info.revert();
+        alert("Failed to reschedule. Only scheduled/draft posts can be moved.");
+      }
+    },
+    [mutate],
+  );
 
   return (
     <div>
       <h2 className="mb-4 text-2xl font-semibold">Calendar</h2>
+      <p className="mb-3 text-sm text-slate-500">
+        Drag and drop posts to reschedule them.
+      </p>
       <div className="rounded border bg-white p-3">
         <FullCalendar
           plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -51,7 +78,8 @@ export default function Calendar() {
           }}
           height="auto"
           events={events}
-          editable={false}
+          editable={true}
+          eventDrop={handleEventDrop}
           dayMaxEvents={3}
         />
       </div>

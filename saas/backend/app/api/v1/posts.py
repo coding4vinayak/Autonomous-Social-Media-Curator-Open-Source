@@ -10,6 +10,7 @@ from ...deps import current_user, require_role
 from ...models.account import SocialAccount
 from ...models.post import Post, PostTarget
 from ...models.user import User
+from ...services import webhooks as webhook_svc
 from ...services.approvals import maybe_request_approval
 from ...services.audit import record
 
@@ -73,6 +74,21 @@ def create_post(
            entity="post", entity_id=post.id)
     db.commit()
     db.refresh(post)
+
+    # Fire webhook events
+    if post.status == "scheduled":
+        try:
+            webhook_svc.fire(org_id=user.org_id, event="post.scheduled",
+                             data={"post_id": post.id, "body": post.body[:280]})
+        except Exception:  # noqa: BLE001
+            pass
+    elif post.status == "pending_approval":
+        try:
+            webhook_svc.fire(org_id=user.org_id, event="approval.requested",
+                             data={"post_id": post.id, "requested_by": user.id})
+        except Exception:  # noqa: BLE001
+            pass
+
     return post
 
 

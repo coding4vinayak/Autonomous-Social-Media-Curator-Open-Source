@@ -33,6 +33,7 @@ from .api.v1 import (
     reports,
     rss,
     team,
+    two_factor,
     webhooks,
     webhooks_admin,
 )
@@ -98,11 +99,53 @@ def ready() -> dict:
     return {"ready": True}
 
 
+@app.get("/status")
+def public_status() -> dict:
+    """Public status page data — no auth required."""
+    components: dict[str, dict] = {}
+
+    # API
+    components["api"] = {"status": "operational"}
+
+    # Database
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+        components["database"] = {"status": "operational"}
+    except Exception:  # noqa: BLE001
+        components["database"] = {"status": "down"}
+
+    # Redis
+    try:
+        import redis as _redis
+        r = _redis.from_url(settings.REDIS_URL, socket_connect_timeout=3)
+        r.ping()
+        components["redis"] = {"status": "operational"}
+    except Exception:  # noqa: BLE001
+        components["redis"] = {"status": "down"}
+
+    # Worker heartbeat: we check if Celery has written a recent heartbeat key.
+    # Workers write `worker:heartbeat` with TTL 120s on every beat tick.
+    try:
+        import redis as _redis
+        r = _redis.from_url(settings.REDIS_URL, socket_connect_timeout=3)
+        hb = r.get("worker:heartbeat")
+        components["worker"] = {"status": "operational" if hb else "degraded"}
+    except Exception:  # noqa: BLE001
+        components["worker"] = {"status": "unknown"}
+
+    all_ok = all(c["status"] == "operational" for c in components.values())
+    any_down = any(c["status"] == "down" for c in components.values())
+    overall = "operational" if all_ok else ("major_outage" if any_down else "degraded")
+
+    return {"status": overall, "components": components}
+
+
 # v1-prefixed routers
 for r in (
     auth, accounts, posts, calendar, queue, inbox, analytics,
     ai, billing, webhooks, approvals, oauth, team, api_keys,
-    rss, imports, orgs, reports, webhooks_admin,
+    rss, imports, orgs, reports, webhooks_admin, two_factor,
 ):
     app.include_router(r.router, prefix="/v1")
 

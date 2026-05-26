@@ -33,4 +33,8 @@ celery_app.conf.beat_schedule = {
         "task": "app.workers.tasks.poll_rss_feeds",
         "schedule": crontab(minute="*/10"),
     },
+    "worker-heartbeat": {
+        "task": "app.workers.tasks.worker_heartbeat",
+        "schedule": 60,  # every 60 seconds
+    },
 }

@@ -10,6 +10,7 @@ from ...deps import current_user, require_role
 from ...models.approval import Approval
 from ...models.post import Post
 from ...models.user import User
+from ...services import webhooks as webhook_svc
 from ...services.audit import record
 
 router = APIRouter(prefix="/approvals", tags=["approvals"])
@@ -52,4 +53,16 @@ def decide(
     record(db, org_id=user.org_id, user_id=user.id,
            action=f"approval.{payload.decision}", entity="approval", entity_id=appr.id)
     db.commit()
+
+    try:
+        webhook_svc.fire(
+            org_id=user.org_id, event="approval.decided",
+            data={
+                "approval_id": appr.id, "post_id": appr.post_id,
+                "decision": payload.decision, "approver_id": user.id,
+            },
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
     return {"ok": True}
