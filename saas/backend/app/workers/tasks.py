@@ -11,6 +11,7 @@ from ..models.post import PostTarget
 from ..platforms import REGISTRY
 from ..platforms.base import TransientAdapterError
 from ..services import recycle as recycle_svc
+from ..services import rss as rss_svc
 from .celery_app import celery_app
 
 log = logging.getLogger("worker")
@@ -149,3 +150,8 @@ def send_reply(event_id: int, body: str) -> bool:
 @celery_app.task(name="app.workers.tasks.recycle_evergreen")
 def recycle_evergreen() -> int:
     return recycle_svc.run_once()
+
+
+@celery_app.task(name="app.workers.tasks.poll_rss_feeds")
+def poll_rss_feeds() -> int:
+    return rss_svc.run_once()

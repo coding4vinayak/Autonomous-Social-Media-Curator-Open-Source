@@ -22,19 +22,43 @@ class Settings(BaseSettings):
     RATE_LIMIT_AUTH: str = "10/minute"
     RATE_LIMIT_AI: str = "30/minute"
 
-    AI_PROVIDER: Literal["openai", "stub"] = "openai"
+    # ----- AI -----
+    AI_PROVIDER: Literal["openai", "stub", "crewai"] = "openai"
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
 
+    # ----- Email -----
+    EMAIL_BACKEND: Literal["console", "smtp", "resend"] = "console"
+    EMAIL_FROM: str = "no-reply@example.com"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_TLS: bool = True
+    RESEND_API_KEY: str = ""
+
+    # ----- Media storage -----
+    MEDIA_BACKEND: Literal["local", "s3"] = "local"
+    MEDIA_LOCAL_DIR: str = "/app/uploads"
+    S3_ENDPOINT: str = ""
+    S3_ACCESS_KEY: str = ""
+    S3_SECRET_KEY: str = ""
+    S3_BUCKET: str = ""
+    S3_REGION: str = "us-east-1"
+    S3_PUBLIC_BASE: str = ""
+
+    # ----- Stripe -----
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
     STRIPE_PRICE_STARTER: str = ""
     STRIPE_PRICE_PRO: str = ""
     STRIPE_PRICE_AGENCY: str = ""
 
+    # ----- JWT -----
     JWT_ALG: str = "HS256"
     JWT_TTL_MIN: int = 60 * 24
 
+    # ----- Per-platform OAuth -----
     TWITTER_CLIENT_ID: str = ""
     TWITTER_CLIENT_SECRET: str = ""
     LINKEDIN_CLIENT_ID: str = ""

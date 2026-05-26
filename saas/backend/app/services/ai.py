@@ -1,4 +1,9 @@
-"""AI helpers — real OpenAI-backed when OPENAI_API_KEY set, deterministic stub otherwise."""
+"""AI helpers — supports OpenAI, the legacy CrewAI curator, or a stub fallback.
+
+When ``AI_PROVIDER=crewai`` we dynamically import the existing
+``social_media_bot`` package (sibling repo) and proxy caption generation to it.
+Falls back to OpenAI / stub if the import fails.
+"""
 from __future__ import annotations
 
 import logging
@@ -12,9 +17,23 @@ from ..config import settings
 log = logging.getLogger("ai")
 
 
+def _try_crewai(prompt: str) -> str | None:
+    try:
+        # Lazy import — only loaded when configured.
+        from social_media_bot.tools.content_tools import ContentGenerationTool  # type: ignore
+
+        return ContentGenerationTool().generate_post(prompt) or None
+    except Exception as e:  # noqa: BLE001
+        log.debug("crewai unavailable: %s", e)
+        return None
+
+
 def _llm(messages: list[dict], temperature: float = 0.7, max_tokens: int = 400) -> str:
-    """Single OpenAI Chat Completions call. Falls back to stub on any failure."""
-    if settings.AI_PROVIDER != "openai" or not settings.OPENAI_API_KEY:
+    if settings.AI_PROVIDER == "crewai":
+        text = _try_crewai(messages[-1]["content"])
+        if text:
+            return text
+    if settings.AI_PROVIDER not in ("openai", "crewai") or not settings.OPENAI_API_KEY:
         return ""
     try:
         with httpx.Client(timeout=30) as c:
@@ -42,8 +61,8 @@ def generate_caption(*, topic: str, platform: str, tone: str = "friendly", audie
     prompt = (
         f"Write a {platform} post about: {topic}.\n"
         f"Tone: {tone}. Audience: {audience}.\n"
-        f"Constraints: respect platform character limits, no hashtags unless natural, "
-        f"include a single CTA, no emojis unless platform expects them."
+        "Constraints: respect platform character limits, no hashtags unless natural, "
+        "include a single CTA, no emojis unless platform expects them."
     )
     out = _llm(
         [

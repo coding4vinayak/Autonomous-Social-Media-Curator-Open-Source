@@ -1,7 +1,7 @@
 "use client";
 import useSWR from "swr";
 
-import { api, APIError } from "../../../lib/api";
+import { api, apiTyped, APIError } from "../../../lib/api";
 
 const PLANS = [
   { key: "starter", name: "Starter", price: "$19/mo", desc: "5 channels, 1 user, basic AI" },
@@ -14,7 +14,7 @@ export default function Billing() {
 
   const checkout = async (plan: string) => {
     try {
-      const r = await api<{ checkout_url: string }>("/billing/checkout", {
+      const r = await apiTyped<{ checkout_url: string }>("/billing/checkout", {
         method: "POST",
         body: JSON.stringify({ plan }),
       });

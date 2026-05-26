@@ -19,3 +19,4 @@ tenacity>=8.2
 python-dotenv>=1.0
 cryptography>=42.0
 slowapi>=0.1.9
+boto3>=1.34

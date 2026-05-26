@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { api, setToken, APIError } from "../../lib/api";
+import { api, apiTyped, setToken, APIError } from "../../lib/api";
 
 export default function Signup() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export default function Signup() {
     setErr("");
     setBusy(true);
     try {
-      const r = await api<{ access_token: string }>("/auth/signup", {
+      const r = await apiTyped<{ access_token: string }>("/auth/signup", {
         method: "POST",
         body: JSON.stringify({ email, password, org_name: orgName }),
       });

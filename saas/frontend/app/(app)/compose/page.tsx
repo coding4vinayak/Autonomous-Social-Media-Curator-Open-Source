@@ -2,7 +2,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 
-import { api, APIError } from "../../../lib/api";
+import { api, apiTyped, APIError } from "../../../lib/api";
 
 export default function Compose() {
   const { data: accounts } = useSWR("/accounts/", api);
@@ -42,7 +42,7 @@ export default function Compose() {
   const aiCaption = async () => {
     setAiBusy(true);
     try {
-      const r = await api<{ text: string }>("/ai/caption", {
+      const r = await apiTyped<{ text: string }>("/ai/caption", {
         method: "POST",
         body: JSON.stringify({ topic: body || "product update", platform: "twitter" }),
       });
@@ -56,7 +56,7 @@ export default function Compose() {
 
   const aiHashtags = async () => {
     try {
-      const r = await api<{ tags: string[] }>("/ai/hashtags", {
+      const r = await apiTyped<{ tags: string[] }>("/ai/hashtags", {
         method: "POST",
         body: JSON.stringify({ body, platform: "twitter", limit: 5 }),
       });

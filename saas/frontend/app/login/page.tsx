@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
-import { api, setToken, APIError } from "../../lib/api";
+import { api, apiTyped, setToken, APIError } from "../../lib/api";
 
-export default function Login() {
+function LoginInner() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,7 +17,7 @@ export default function Login() {
     setErr("");
     setBusy(true);
     try {
-      const r = await api<{ access_token: string }>("/auth/login", {
+      const r = await apiTyped<{ access_token: string }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
@@ -62,11 +62,23 @@ export default function Login() {
         {err && <p className="text-sm text-red-600">{err}</p>}
       </form>
       <p className="mt-4 text-sm text-slate-500">
+        <Link href="/forgot-password" className="underline">
+          Forgot password?
+        </Link>
+        <span className="mx-2">·</span>
         No account?{" "}
         <Link href="/signup" className="underline">
           Create one
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function Login() {
+  return (
+    <Suspense fallback={null}>
+      <LoginInner />
+    </Suspense>
   );
 }

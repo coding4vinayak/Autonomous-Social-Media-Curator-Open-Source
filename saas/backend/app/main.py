@@ -17,14 +17,21 @@ from .api.v1 import (
     accounts,
     ai,
     analytics,
+    api_keys,
     approvals,
     auth,
     billing,
+    bio,
     calendar,
+    imports,
     inbox,
+    media,
     oauth,
+    orgs,
     posts,
     queue,
+    rss,
+    team,
     webhooks,
 )
 from .config import settings
@@ -89,8 +96,14 @@ def ready() -> dict:
     return {"ready": True}
 
 
+# v1-prefixed routers
 for r in (
     auth, accounts, posts, calendar, queue, inbox, analytics,
-    ai, billing, webhooks, approvals, oauth,
+    ai, billing, webhooks, approvals, oauth, team, api_keys,
+    rss, imports, orgs,
 ):
     app.include_router(r.router, prefix="/v1")
+
+# bio + media include their own paths (mix of /v1 admin and unauthenticated public)
+app.include_router(bio.router)
+app.include_router(media.router)

@@ -10,3 +10,6 @@ node_modules/
 .venv/
 *.sqlite
 *.sqlite3
+
+tsconfig.tsbuildinfo
+uploads/

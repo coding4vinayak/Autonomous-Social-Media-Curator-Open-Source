@@ -15,6 +15,10 @@ const NAV: [string, string][] = [
   ["/approvals", "Approvals"],
   ["/analytics", "Analytics"],
   ["/accounts", "Accounts"],
+  ["/rss", "RSS"],
+  ["/bio", "Link in bio"],
+  ["/team", "Team"],
+  ["/settings", "Settings"],
   ["/billing", "Billing"],
 ];
 

@@ -1,10 +1,4 @@
-"""Celery app + beat schedule.
-
-Two cron-style jobs do the heavy lifting:
-  * dispatch_due_posts — every minute, picks scheduled targets that are due.
-  * pull_metrics       — every 15 min, refreshes metrics + inbox per account.
-  * recycle_evergreen  — hourly, pushes evergreen posts back into queues.
-"""
+"""Celery app + beat schedule."""
 from celery import Celery
 from celery.schedules import crontab
 
@@ -34,5 +28,9 @@ celery_app.conf.beat_schedule = {
     "recycle-evergreen": {
         "task": "app.workers.tasks.recycle_evergreen",
         "schedule": crontab(minute=0),
+    },
+    "poll-rss-feeds": {
+        "task": "app.workers.tasks.poll_rss_feeds",
+        "schedule": crontab(minute="*/10"),
     },
 }

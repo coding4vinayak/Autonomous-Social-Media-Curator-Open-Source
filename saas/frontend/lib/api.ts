@@ -17,7 +17,7 @@ export function setToken(t: string | null): void {
   else localStorage.removeItem("token");
 }
 
-export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+async function _request(path: string, init: RequestInit = {}): Promise<any> {
   const token = getToken();
   const res = await fetch(`${API}/v1${path}`, {
     ...init,
@@ -38,6 +38,16 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
     }
     throw new APIError(res.status, detail);
   }
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204) return undefined;
   return res.json();
 }
+
+/**
+ * Concrete-typed fetcher for SWR (returns `any`, no generic). Pass to
+ * `useSWR(key, api)` and SWR resolves `data` as `any`.
+ */
+export const api: (path: string, init?: RequestInit) => Promise<any> = _request;
+
+/** Generic version for typed call sites. */
+export const apiTyped = <T>(path: string, init?: RequestInit): Promise<T> =>
+  _request(path, init) as Promise<T>;

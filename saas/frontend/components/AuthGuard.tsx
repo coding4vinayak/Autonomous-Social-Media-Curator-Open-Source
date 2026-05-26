@@ -11,7 +11,8 @@ export default function AuthGuard({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!getToken()) {
-      router.replace(`/login?next=${encodeURIComponent(path)}`);
+      // First-time visitors land on the marketing page; existing users on /login.
+      router.replace(path === "/" ? "/home" : `/login?next=${encodeURIComponent(path)}`);
       return;
     }
     setOk(true);

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from ..db import Base
@@ -16,4 +16,5 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(120), default="")
     # owner | admin | editor | approver | viewer
     role: Mapped[str] = mapped_column(String(32), default="owner")
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
